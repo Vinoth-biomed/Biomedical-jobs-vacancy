@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioMed CareerHub (v5.0) — Enterprise Biomedical Job Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- MANDATORY LOGIN GATE -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-emblem">&#129516;</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>BioMed CareerHub</h1>
+            <span class="version-pill">v5.0</span>
+          </div>
+          <p class="subtitle">Enterprise Biomedical Job Monitor &bull; AI Resume Matcher &bull; PDF Studio</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab-btn active" id="authTabSignIn" data-auth-mode="signin">Sign In</button>
+        <button type="button" class="auth-tab-btn" id="authTabRegister" data-auth-mode="register">Create Account</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <div id="authNameGroup" class="hidden">
+          <label for="authFullName">Full Name</label>
+          <input type="text" id="authFullName" placeholder="e.g. Priya Sharma, B.E. Biomedical" />
+        </div>
+        <div>
+          <label for="authEmail">Account &amp; Alert Email Address</label>
+          <input type="email" id="authEmail" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div>
+          <label for="authPassword">Password (min 6 characters)</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <label class="checkbox-inline auth-remember">
+          <input type="checkbox" id="authAutoAlertCheck" checked />
+          Use this email for automatic &ge;75% &amp; &ge;85% job match alerts
+        </label>
+        <p id="authErrorMsg" class="auth-error hidden"></p>
+        <button type="submit" class="btn btn-primary auth-submit-btn" id="authSubmitBtn">Enter BioMed CareerHub v5 &rarr;</button>
+      </form>
+
+      <p class="muted-sm auth-note">
+        Sign-in gates access to your full-screen candidate profile, interactive PDF resume studio, LinkedIn sync, deadline tracker, and applied pipeline.
+      </p>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL -->
+  <div id="portalShell" class="hidden">
+    <header class="navbar">
+      <div class="container nav-content">
+        <div class="brand">
+          <div class="brand-emblem sm">&#129516;</div>
+          <div>
+            <div class="brand-title-row">
+              <h1>BioMed CareerHub</h1>
+              <span class="version-pill">v5.0</span>
+            </div>
+            <p class="subtitle">5-Min Live Global Scraper &bull; AI Resume Matcher &bull; Applied Tracking Pipeline</p>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <span class="live-pill" title="Automated polling every 5 minutes">
+            <span class="dot"></span>
+            <span id="countdownText">5m Auto-Sync (05:00)</span>
+          </span>
+          <button type="button" id="syncNowBtn" class="btn btn-secondary">&#8635; Sync Now</button>
+          <button type="button" id="openProfileBtn" class="btn btn-primary">&#128100; Full-Screen Profile &amp; PDF Studio</button>
+          <div class="user-session-chip">
+            <span id="loggedInUserLabel" class="user-email-chip">Signed in</span>
+            <button type="button" id="logoutBtn" class="btn btn-text btn-sm" title="Sign out">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 6-Metric KPI Dashboard -->
+      <section class="stats-bar" aria-label="Portal KPIs">
+        <div class="stat-card">
+          <span class="stat-label">Today's New Jobs</span>
+          <strong class="stat-value" id="statToday">0</strong>
+          <span class="stat-sub">Live 24-board feed</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Previous Archive</span>
+          <strong class="stat-value" id="statPrevious">0</strong>
+          <span class="stat-sub">Earlier postings</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Closing Soon (&le;7d)</span>
+          <strong class="stat-value deadline-warn-val" id="statClosingSoon">0</strong>
+          <span class="stat-sub">Urgent deadlines</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">&ge;75% / &ge;85% Matches</span>
+          <strong class="stat-value highlight-score" id="statHighMatch">0 / 0</strong>
+          <span class="stat-sub">AI resume fit</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Applications Tracked</span>
+          <strong class="stat-value success-val" id="statApplied">0</strong>
+          <span class="stat-sub">Pipeline active</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Alert Email</span>
+          <strong class="stat-value email-badge unconfigured" id="statEmail">Not configured</strong>
+          <button type="button" id="editEmailQuickBtn" class="btn-link-sm">Configure Email</button>
+        </div>
+      </section>
+
+      <!-- Automated Match Alerts Bar -->
+      <section class="email-alert-bar" aria-label="Job Alert Email Configuration">
+        <div class="email-alert-info">
+          <h2>&#128276; Automated Match Alerts (&ge;75% &amp; &ge;85%)</h2>
+          <p id="emailAlertStatusText">Configure your email to receive match digests alongside live WhatsApp-style pop-up alerts.</p>
+        </div>
+        <form id="quickAlertEmailForm" class="email-alert-form">
+          <input type="email" id="quickAlertEmailInput" required placeholder="your.email@example.com" aria-label="Alert notification email" />
+          <button type="submit" class="btn btn-primary btn-sm">Save Email</button>
+          <button type="button" id="clearAlertEmailBtn" class="btn btn-text btn-sm hidden">Remove</button>
+        </form>
+      </section>
+
+      <!-- Drag-and-Drop CV Banner -->
+      <section class="cv-banner" id="bannerDropZone">
+        <div>
+          <h2>&#128196; Drag &amp; Drop Resume (PDF, DOCX, DOC, TXT) &amp; LinkedIn Sync</h2>
+          <p id="cvStatusSummary">Drop your PDF/DOCX/TXT resume anywhere here or open Full-Screen Profile to preview your CV, sync LinkedIn, and auto-score roles.</p>
+        </div>
+        <div class="cv-banner-actions">
+          <label class="btn btn-secondary" for="quickCvUpload">
+            &#128206; Upload CV
+            <input type="file" id="quickCvUpload" accept=".txt,.pdf,.doc,.docx" hidden />
+          </label>
+          <button type="button" id="bannerOpenProfileBtn" class="btn btn-primary">&#128193; Open PDF Studio</button>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="notify75Check" checked />
+            Notify &ge; 75%
+          </label>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="notify85Check" checked />
+            Notify &ge; 85%
+          </label>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="today" aria-selected="true">&#127381; Today's Jobs (<span id="tabTodayCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-tab="previous" aria-selected="false">&#128450;&#65039; Previous Archive (<span id="tabPreviousCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-tab="deadlines" aria-selected="false">&#9203; Deadline Tracker (<span id="tabDeadlineCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-tab="applied" aria-selected="false">&#9989; Applied Tracking (<span id="tabAppliedCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-tab="sources" aria-selected="false">&#127760; Monitored Sources (24)</button>
+      </nav>
+
+      <!-- Search & Filter Controls -->
+      <section class="filters" id="filterControls">
+        <div>
+          <input type="search" id="searchInput" placeholder="Search role, hospital, MedTech company, skill (MRI, ISO 13485, ICU)..." />
+        </div>
+        <div>
+          <select id="experienceFilter" aria-label="Filter by Experience Level">
+            <option value="all">All Experience Levels</option>
+            <option value="fresher">Fresher / Entry-Level (0&ndash;1 Yr)</option>
+            <option value="experienced">Experienced (2+ Yrs)</option>
+          </select>
+        </div>
+        <div>
+          <select id="deadlineFilter" aria-label="Filter by Deadline Status">
+            <option value="all">All Deadlines</option>
+            <option value="urgent">Closing Soon (&le;3 Days)</option>
+            <option value="week">Closing This Week (&le;7 Days)</option>
+            <option value="open">Active / Open Only</option>
+            <option value="expired">Expired Deadlines</option>
+          </select>
+        </div>
+        <div>
+          <select id="specialtyFilter" aria-label="Filter by Biomedical Specialty">
+            <option value="all">All Biomedical Specialties</option>
+            <option value="Clinical Engineering">Clinical Engineering</option>
+            <option value="Medical Devices R&D">Medical Devices R&amp;D</option>
+            <option value="Regulatory & Quality">Regulatory &amp; Quality (ISO 13485)</option>
+            <option value="Bioinformatics & Imaging">Bioinformatics &amp; Imaging</option>
+            <option value="Biomechanics & Rehab">Biomechanics &amp; Rehab</option>
+          </select>
+        </div>
+        <div>
+          <select id="matchFilter" aria-label="Filter by Resume Match Score">
+            <option value="all">All Match Scores</option>
+            <option value="75">&ge; 75% Resume Match</option>
+            <option value="85">&ge; 85% Top Match</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Jobs & Sources Feed -->
+      <section id="jobsSection">
+        <div class="section-header">
+          <h2 id="feedHeading">Today's Newly Posted Biomedical Opportunities</h2>
+          <span class="muted-sm" id="lastSyncLabel">Initializing 5-minute background scraper...</span>
+        </div>
+        <div id="jobGrid" class="job-grid"></div>
+        <div id="sourcesGrid" class="sources-grid hidden"></div>
+      </section>
+
+      <!-- Live 5-Minute Monitor Log -->
+      <section class="monitor-log-panel">
+        <div class="log-header">
+          <h2>&#128225; Live 5-Minute Background Scraper &amp; Deadline Monitor Log</h2>
+          <button type="button" id="clearLogBtn" class="btn btn-text btn-sm">Clear Log</button>
+        </div>
+        <ul id="activityLog" class="activity-log" role="log" aria-live="polite"></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- FULL-SCREEN CANDIDATE PROFILE, LINKEDIN & PDF STUDIO WORKSPACE -->
+  <section id="profileWorkspace" class="fullscreen-workspace hidden" aria-label="Candidate Profile and PDF Resume Studio">
+    <div class="workspace-topbar">
+      <div class="workspace-title-group">
+        <button type="button" id="closeProfileWorkspaceBtn" class="btn btn-secondary btn-sm">&larr; Back to Job Portal</button>
+        <h2>&#128100; Candidate Profile, LinkedIn Integration &amp; PDF Resume Studio</h2>
+      </div>
+      <div class="workspace-actions">
+        <button type="button" id="sendTestAlertBtn" class="btn btn-secondary btn-sm">&#128231; Send Test Match Digest</button>
+        <button type="submit" form="profileForm" class="btn btn-primary btn-sm">&#128190; Save Profile &amp; Re-Score Jobs</button>
+      </div>
+    </div>
+
+    <div class="workspace-body">
+      <!-- Left Column: Profile & LinkedIn -->
+      <div class="workspace-col-left">
+        <form id="profileForm" class="form-grid">
+          <div class="profile-hero-card">
+            <div id="photoPreview" class="photo-preview lg">BM</div>
+            <div class="profile-hero-actions">
+              <label class="btn btn-secondary btn-sm" for="photoInput">
+                &#128247; Upload Profile Photo
+                <input type="file" id="photoInput" accept="image/*" hidden />
+              </label>
+              <p class="muted-sm">Stored locally in your browser profile.</p>
+            </div>
+          </div>
+
+          <!-- LinkedIn Integration Card -->
+          <div class="linkedin-card">
+            <div class="linkedin-card-header">
+              <div>
+                <h3>&#128279; LinkedIn Profile Integration</h3>
+                <p class="muted-sm">Link your LinkedIn URL to import your handle and align biomedical skills.</p>
+              </div>
+              <span id="linkedinStatusPill" class="linkedin-badge disconnected">LinkedIn: Not Synced</span>
+            </div>
+            <div class="linkedin-input-row">
+              <input type="url" id="linkedinUrlInput" placeholder="https://www.linkedin.com/in/your-profile" />
+              <button type="button" id="syncLinkedinBtn" class="btn btn-linkedin btn-sm">Sync LinkedIn</button>
+              <a id="openLinkedinExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm hidden">Open &#8599;</a>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="fullName">Full Name *</label>
+              <input type="text" id="fullName" required placeholder="e.g. Ananya Nair, B.E. Biomedical" />
+            </div>
+            <div>
+              <label for="userEmail">Alert &amp; Application Email *</label>
+              <input type="email" id="userEmail" required placeholder="you@example.com" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="headline">Target Role / Headline</label>
+              <input type="text" id="headline" placeholder="e.g. Clinical &amp; Biomedical Equipment Engineer" />
+            </div>
+            <div>
+              <label for="experienceYears">Total Experience (Years)</label>
+              <input type="number" id="experienceYears" min="0" max="45" step="0.5" placeholder="0 for Fresher, 3 for Experienced" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="education">Education Details</label>
+              <textarea id="education" rows="3" placeholder="B.E. Biomedical Engineering, Anna University (2025) - CGPA 8.7"></textarea>
+            </div>
+            <div>
+              <label for="workHistory">Previous Work / Internship Experience</label>
+              <textarea id="workHistory" rows="3" placeholder="Apollo Hospitals - Biomedical Intern (6 mos) | ICU &amp; Dialysis calibration"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label for="skills">Core Biomedical Skills &amp; Certifications (comma-separated)</label>
+            <input type="text" id="skills" placeholder="Biomedical Instrumentation, Medical Imaging, MRI, CT, Dialysis, Patient Monitoring, IEC 60601, ISO 13485, Calibration" />
+          </div>
+
+          <div>
+            <label for="resumeText">Extracted CV Text &amp; Summary (used for AI Match %)</label>
+            <textarea id="resumeText" rows="5" placeholder="Extracted text from your uploaded PDF/DOCX/TXT resume appears here automatically, or paste your CV summary..."></textarea>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right Column: Interactive PDF Viewer Studio -->
+      <div class="workspace-col-right">
+        <div class="pdf-studio-card">
+          <div class="pdf-studio-header">
+            <div>
+              <h3>&#128196; Interactive PDF Resume Viewer</h3>
+              <p class="muted-sm" id="uploadedFileName">No CV uploaded yet. Drag &amp; drop a PDF below.</p>
+            </div>
+            <div class="pdf-studio-controls">
+              <label class="btn btn-secondary btn-sm" for="modalCvUpload">
+                &#128206; Browse File
+                <input type="file" id="modalCvUpload" accept=".txt,.pdf,.doc,.docx" hidden />
+              </label>
+              <button type="button" id="removeCvBtn" class="btn btn-text btn-sm hidden">Remove CV</button>
+            </div>
+          </div>
+
+          <div id="pdfDropZone" class="pdf-dropzone" tabindex="0" role="button" aria-label="Drag and drop PDF resume here or click to browse">
+            <div class="dropzone-icon">&#128229;</div>
+            <strong>Drag &amp; Drop your PDF, DOCX, DOC, or TXT Resume here</strong>
+            <span class="muted-sm">or click to choose file &bull; Live PDF preview renders below</span>
+          </div>
+
+          <div id="pdfPreviewStage" class="pdf-preview-stage hidden">
+            <iframe id="pdfFrame" class="pdf-iframe hidden" title="Candidate PDF Resume Preview"></iframe>
+            <pre id="textCvPreview" class="text-cv-preview hidden"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FULL JOB DETAILS & CUSTOM APPLICATION MODAL -->
+  <div id="jobModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
+    <div class="modal-content modal-xl">
+      <div class="modal-header">
+        <div>
+          <div class="badge-row">
+            <span class="badge badge-today" id="modalJobBadge">Source</span>
+            <span class="badge badge-applied hidden" id="modalAppliedStatusBadge">Status: Not Applied</span>
+          </div>
+          <h3 id="jobModalTitle" style="margin-top:6px;">Job Title</h3>
+          <p id="modalJobSub" class="muted-sm">Company &bull; Location</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="jobModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="job-meta-strip">
+        <div><strong>Posted:</strong> <span id="modalPostedDate">-</span></div>
+        <div><strong>Deadline:</strong> <span id="modalDeadline">-</span></div>
+        <div><strong>Track:</strong> <span id="modalExpLevel">-</span></div>
+        <div><strong>Resume Match:</strong> <span id="modalMatchScore" class="highlight-score">-</span></div>
+      </div>
+
+      <div class="modal-grid-2">
+        <!-- Left Column: Job Description & Official Links -->
+        <div>
+          <div class="modal-section source-origin-box">
+            <h4>&#127760; Official Portal &amp; Source Links</h4>
+            <p id="modalSourceOrigin" class="muted-sm"></p>
+            <div class="source-actions-row">
+              <a id="modalExternalApplyLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Apply Directly on Official Portal &#8599;</a>
+              <a id="modalSourceBoardLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">View Source Board &#8599;</a>
+              <span id="modalNoDirectLinkBadge" class="muted-sm hidden">No separate direct URL provided &mdash; apply via the Custom Application Form on the right.</span>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h4>&#128203; Job Description &amp; Responsibilities</h4>
+            <p id="modalDescription" style="font-size:0.9rem;color:#334155;"></p>
+          </div>
+
+          <div class="modal-section">
+            <h4>&#129658; Required Qualifications &amp; Skills</h4>
+            <ul id="modalRequirements" class="req-list"></ul>
+          </div>
+
+          <div class="modal-section">
+            <h4>&#128202; Resume Match Breakdown</h4>
+            <div id="modalMatchBreakdown" class="match-breakdown"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Custom Application Form & Applied Pipeline Tracker -->
+        <div class="apply-box">
+          <h4>&#9993;&#65039; Custom Application Form &amp; Applied Pipeline</h4>
+          <div class="status-controls">
+            <label for="applicationStatusSelect" style="font-size:0.84rem;font-weight:700;">Pipeline Stage:</label>
+            <select id="applicationStatusSelect">
+              <option value="none">Not Applied</option>
+              <option value="applied">Applied</option>
+              <option value="under_review">Under Review</option>
+              <option value="interview">Interview Scheduled</option>
+              <option value="offer">Offer / Shortlisted</option>
+              <option value="rejected">Closed</option>
+            </select>
+          </div>
+
+          <form id="directApplyForm" class="direct-apply-form">
+            <div class="form-row-2">
+              <div>
+                <label for="applyEmployerEmail">Employer Contact Email</label>
+                <input type="email" id="applyEmployerEmail" required readonly />
+              </div>
+              <div>
+                <label for="applyCandidateEmail">Your Reply-To Email</label>
+                <input type="email" id="applyCandidateEmail" required />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="applyCandidateName">Applicant Full Name</label>
+                <input type="text" id="applyCandidateName" required />
+              </div>
+              <div>
+                <label for="applyPhone">Phone / WhatsApp Number</label>
+                <input type="text" id="applyPhone" placeholder="+91 98765 43210" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="applyLinkedinUrl">LinkedIn Profile URL</label>
+                <input type="url" id="applyLinkedinUrl" placeholder="https://www.linkedin.com/in/..." />
+              </div>
+              <div>
+                <label for="applyNoticePeriod">Availability / Notice Period</label>
+                <select id="applyNoticePeriod">
+                  <option value="Immediate">Immediate</option>
+                  <option value="15 Days">15 Days</option>
+                  <option value="30 Days">30 Days</option>
+                  <option value="60 Days">60 Days</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-cv-attach-box">
+              <div class="form-cv-attach-top">
+                <span id="applyAttachedCvLabel" class="muted-sm" style="font-weight:600;">Attached CV: Profile CV Summary</span>
+                <label class="btn btn-secondary btn-sm" for="applyJobCvInput">
+                  &#128206; Attach Custom CV
+                  <input type="file" id="applyJobCvInput" accept=".txt,.pdf,.doc,.docx" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="applyCoverLetter">Tailored Cover Note</label>
+              <textarea id="applyCoverLetter" rows="4" required></textarea>
+            </div>
+
+            <div>
+              <label for="applyTrackerNotes">Personal Application Tracker Notes</label>
+              <input type="text" id="applyTrackerNotes" placeholder="e.g. Followed up with HR on LinkedIn, round 1 next week..." />
+            </div>
+
+            <div class="apply-form-actions">
+              <button type="submit" class="btn btn-primary">&#128640; Submit Custom Application &amp; Track</button>
+            </div>
+          </form>
+
+          <div id="applicationReceiptMsg" class="receipt-banner hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP-STYLE FLOATING NOTIFICATION STACK -->
+  <div id="waNotificationStack" class="wa-notification-stack" aria-live="polite"></div>
+
+  <script src="scraper.js"></script>
+  <script src="matcher.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
